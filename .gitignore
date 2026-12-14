@@ -1,3 +1,6 @@
 /vendor/
-/composer.lock
+/.idea/
+/.vscode/
+composer.lock
+.phpunit.result.cache
 __pycache__/
