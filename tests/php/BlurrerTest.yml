@@ -1,0 +1,34 @@
+SilverStripe\Security\Member:
+  jane:
+    FirstName: Jane
+    Surname: Smith
+    Email: jane.smith@agency.example
+  hemi:
+    FirstName: Hemi
+    Surname: Walker
+    Email: hemi@example.org
+
+Normann\LocalDataBlurrer\Tests\Model\Donation:
+  big:
+    DonorName: Priya Patel
+    DonorEmail: priya@example.org
+    DonorPhone: '021 555 1234'
+    DonorMessage: In memory of my mum
+    Amount: 50
+  small:
+    DonorName: Hemi Walker
+    DonorEmail: hemi@example.org
+    DonorMessage: Keep up the good work
+    Amount: 20
+
+Normann\LocalDataBlurrer\Tests\Model\Standard:
+  published:
+    Title: NZ STD 1
+    Content: '<p>Published standard</p>'
+    Status: Approved
+    URLSegment: nz-std-1
+  unpublished:
+    Title: NZ STD 99 exposure draft
+    Content: '<p>UNRELEASED STANDARD</p>'
+    Status: Draft
+    URLSegment: nz-std-99-secret

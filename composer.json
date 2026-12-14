@@ -28,11 +28,29 @@
         "silverstripe/versioned": "^3.0",
         "silverstripe/assets": "^3.0"
     },
+    "require-dev": {
+        "silverstripe/recipe-testing": "^4",
+        "squizlabs/php_codesniffer": "^3 || ^4"
+    },
     "autoload": {
         "psr-4": {
-            "Normann\\LocalDataBlurrer\\": "src/"
+            "Normann\\LocalDataBlurrer\\": "src/",
+            "Normann\\LocalDataBlurrer\\Tests\\": "tests/php/"
         }
     },
+    "scripts": {
+        "lint": "phpcs",
+        "lint-clean": "phpcbf"
+    },
     "minimum-stability": "dev",
-    "prefer-stable": true
+    "prefer-stable": true,
+    "config": {
+        "allow-plugins": {
+            "composer/installers": true,
+            "silverstripe/vendor-plugin": true,
+            "silverstripe/recipe-plugin": true,
+            "dealerdirect/phpcodesniffer-composer-installer": true,
+            "php-http/discovery": true
+        }
+    }
 }

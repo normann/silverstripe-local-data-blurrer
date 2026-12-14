@@ -1,6 +1,8 @@
 # Silverstripe Local Data Blurrer
 
 [![CI](https://github.com/normann/silverstripe-local-data-blurrer/actions/workflows/ci.yml/badge.svg?branch=2)](https://github.com/normann/silverstripe-local-data-blurrer/actions/workflows/ci.yml)
+[![Latest Stable Version](https://img.shields.io/packagist/v/normann/silverstripe-local-data-blurrer.svg)](https://packagist.org/packages/normann/silverstripe-local-data-blurrer)
+[![License](https://img.shields.io/badge/license-BSD--3--Clause-blue.svg)](LICENSE)
 
 A build task for **local copies** of Silverstripe 6 sites. It takes a database and `assets`
 folder imported from production, UAT or dev and removes everything that can identify a person,
@@ -50,7 +52,7 @@ config file.
 - Optional: Fluent (localised tables are handled), userforms, comments, MFA, queued jobs, session
   manager (rules for them switch on automatically when they are installed)
 
-## Install
+## Installation
 
 The module is meant for development only, so require it as a dev dependency:
 
@@ -312,19 +314,6 @@ The files were made by [tools/build_placeholders.py](tools/build_placeholders.py
 Pillow, ffmpeg and LibreOffice). Run it again to rebuild them, or point `placeholder_dir` at your
 own set.
 
-## Tests
-
-`tests/ci` holds an end-to-end test that GitHub Actions runs on every push
-([.github/workflows/ci.yml](.github/workflows/ci.yml)). It installs a fresh site with this module,
-seeds personal data, drafts, unpublished records and files, checks the dry run and the safety guard
-change nothing, blurs the data, then checks every table, the assets folder, the front end and the CMS.
-To run it locally against a scratch database:
-
-```bash
-DB_HOST=127.0.0.1 DB_USER=root DB_PASSWORD=root DB_NAME=blurrer_ci tests/ci/install.sh /tmp/blurrer-ci '^6'
-tests/ci/run.sh /tmp/blurrer-ci
-```
-
 ## Recipes
 
 Example configs for common kinds of project data, in [docs/recipes](docs/recipes). Class and
@@ -352,3 +341,31 @@ field names in them are examples: check them against the project.
 - Dry-run counts for version history are estimates.
 - Tested locally with Silverstripe 6, PHP 8.3 and MariaDB 10.11, with and without Fluent 8. CI also
   runs PHP 8.4 and MySQL 8.0.
+
+## Development
+
+```sh
+composer install
+composer lint   # PHP code style
+```
+
+The PHP tests run in a Silverstripe project with this module installed from source, ie. with
+`composer require --prefer-source`, or a symlinked Composer `path` repository (copies leave the tests out):
+
+```sh
+vendor/bin/phpunit vendor/normann/silverstripe-local-data-blurrer/tests/php
+```
+
+`tests/ci` holds an end-to-end test, which CI also runs. It installs a fresh Silverstripe 6 site with
+this module, seeds personal data, drafts, unpublished records and files, checks the dry run and the
+safety guard change nothing, blurs the data, then checks every table, the assets folder, the front
+end and the CMS. To run it against a scratch database:
+
+```sh
+DB_HOST=127.0.0.1 DB_USER=root DB_PASSWORD=root DB_NAME=blurrer_ci tests/ci/install.sh /tmp/blurrer-ci '^6'
+tests/ci/run.sh /tmp/blurrer-ci
+```
+
+## License
+
+[BSD-3-Clause](LICENSE)

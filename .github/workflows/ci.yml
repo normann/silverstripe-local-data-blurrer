@@ -2,36 +2,30 @@ name: CI
 
 on:
   push:
+    branches: ['2']
   pull_request:
   workflow_dispatch:
 
-permissions:
-  contents: read
-
 jobs:
-  lint:
-    name: Lint
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          tools: composer:v2
-          coverage: none
-
-      - name: Validate composer.json
-        run: composer validate --strict --no-check-lock
-
-      - name: PHP syntax
-        run: find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
+  ci:
+    uses: silverstripe/gha-ci/.github/workflows/ci.yml@v1
+    permissions:
+      contents: read
+      pull-requests: read
+      actions: write
+    with:
+      phpunit: true
+      phplinting: true
+      phpcoverage: false
+      js: false
 
   e2e:
     # Installs a fresh Silverstripe 6 site with this module, seeds personal data, drafts and files,
     # blurs it, then checks the database, the assets folder, the front end and the CMS.
     name: Silverstripe 6 / PHP ${{ matrix.php }} / ${{ matrix.db }}${{ matrix.fluent && ' / Fluent' || '' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
