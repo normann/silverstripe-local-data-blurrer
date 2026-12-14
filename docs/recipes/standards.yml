@@ -1,0 +1,40 @@
+# Recipe: a standards system with draft/unpublished StandardVersion changes.
+# Class and field names here are examples: replace them with the project's.
+# Default behaviour, which already applies to every Versioned class:
+#   - draft edits to published versions are reverted to what is live
+#   - never-published versions keep their row (so relations, CMS screens and the front end still
+#     load) but their text is replaced with 'Unpublished content'
+#   - old versions in the _Versions tables are deleted
+---
+Name: app-local-data-blurrer-standards
+After: '#local-data-blurrer'
+---
+Normann\LocalDataBlurrer\Blurrer:
+  versioned:
+    overrides:
+      # Unreleased standards are the most sensitive content in the system: delete instead of blur?
+      # Only do that if nothing else (comments, consultations, PDFs) points to them.
+      'App\Standards\Model\StandardVersion':
+        unpublished: blur
+        history: current_only
+      # Exposure drafts and consultation submissions
+      'App\Standards\Model\ExposureDraft':
+        unpublished: blur
+    # Columns ending in Code, Status, Type, Key... are never blurred (blur_skip_pattern), so codes
+    # like "PBE IPSAS 1" survive. Extend the pattern if the project names them differently.
+  rules:
+    standard_versions:
+      class: App\Standards\Model\StandardVersion
+      fields:
+        StandardCode: keep
+        Status: keep
+        ApprovedBy: full_name
+        BoardMinutesReference: 'template:Minutes {id}'
+    consultation_submissions:
+      class: App\Standards\Model\Submission
+      fields:
+        SubmitterName: full_name
+        SubmitterEmail: email
+        Organisation: company
+        Content: text
+        IsConfidential: keep

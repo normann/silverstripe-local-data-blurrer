@@ -1,0 +1,27 @@
+# Recipe: donations with donor details.
+# Copy to app/_config/local-data-blurrer.yml and change the class and field names to match the project.
+# Auto-mask already catches columns such as DonorEmail, DonorPhone, DonorFirstName, DateOfBirth,
+# BankAccountNumber. These rules handle anything named differently, and say so explicitly.
+---
+Name: app-local-data-blurrer-donations
+After: '#local-data-blurrer'
+---
+Normann\LocalDataBlurrer\Blurrer:
+  rules:
+    donations:
+      class: App\Model\Donation              # change to the project's class
+      fields:
+        DonorName: full_name
+        DonorEmail: email
+        DonorPhone: phone
+        DonorAddress: street_address
+        DonorMessage: text
+        InMemoryOf: 'template:Someone {id}'  # free text that names a person
+        PaymentReference: 'hash:12'          # keeps references unique, unreadable
+        Amount: keep                         # amounts aren't personal: mark them as reviewed
+    # Anonymous donations need nothing more: an empty value stays empty (preserve_empty)
+
+    # Payment gateway logs often hold the raw request/response with card holder and email
+    payment_logs:
+      class: SilverStripe\Omnipay\Model\Message\PaymentMessage   # silverstripe-omnipay; skipped if absent
+      action: delete

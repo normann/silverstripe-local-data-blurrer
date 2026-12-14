@@ -1,0 +1,34 @@
+# Recipe: documents synced from a DMS (SharePoint, Objective, iManage...) or a custom document system.
+# The files themselves are already replaced by the assets step (every File record keeps its ID and
+# becomes <folder>/<name>.<ext>); these rules blur the metadata about them.
+---
+Name: app-local-data-blurrer-dms
+After: '#local-data-blurrer'
+---
+Normann\LocalDataBlurrer\Blurrer:
+  rules:
+    documents:
+      class: App\DMS\Model\Document          # change to the project's class
+      fields:
+        Title: 'template:Document {id}'      # titles of internal documents can be sensitive
+        Description: text
+        Author: full_name
+        AuthorEmail: email
+        ExternalPath: 'template:/dms/document-{id}'
+        ExternalURL: 'template:https://dms.example.invalid/{id}'
+        DMSDocumentID: 'hash:16'
+        Checksum: nullify                    # the real file's hash would identify the real document
+    # Restricted documents only: a `where` limits the rule to some rows
+    restricted_documents:
+      class: App\DMS\Model\Document
+      where: '"Document"."SecurityClassification" <> ''UNCLASSIFIED'''
+      fields:
+        Summary: 'fixed:Restricted summary'
+    document_access_log:
+      class: App\DMS\Model\DocumentDownload
+      action: delete
+  versioned:
+    # documents that were never published keep their rows but lose their text (the default);
+    # use delete only if nothing else points to them
+    overrides:
+      'App\DMS\Model\Document': { unpublished: blur }

@@ -1,0 +1,15 @@
+---
+Name: local-data-blurrer-ci
+After: '#local-data-blurrer'
+---
+Normann\LocalDataBlurrer\Blurrer:
+  rules:
+    big_donations:
+      class: LocalDataBlurrerCI\Donation
+      where: '"Donation"."Amount" > 30'
+      fields:
+        DonorMessage: 'template:Gift {id}'
+    crm:
+      table: 'CRM_*'
+      fields:
+        Organisation: 'php:LocalDataBlurrerCI\OrgMasker'

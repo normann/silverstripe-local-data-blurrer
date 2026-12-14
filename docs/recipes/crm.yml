@@ -1,0 +1,36 @@
+# Recipe: CRM data synced into the site (Dynamics, Salesforce, HubSpot...).
+# Use `class:` for DataObjects and `table:` for raw tables that a sync script writes directly.
+---
+Name: app-local-data-blurrer-crm
+After: '#local-data-blurrer'
+---
+Normann\LocalDataBlurrer\Blurrer:
+  rules:
+    crm_contacts:
+      class: App\CRM\Model\Contact           # change to the project's class
+      fields:
+        FirstName: first_name
+        LastName: last_name
+        Email: email
+        Phone: phone
+        JobTitle: 'fixed:Job title'
+        Organisation: company
+        CRMContactID: 'hash:18'              # the external ID would still identify the person in the CRM
+        LastSyncPayload: nullify             # raw JSON from the API: drop it
+    # Raw tables, matched with wildcards. Use `key:` when the table has no ID column;
+    # its value is what {id} becomes.
+    crm_raw:
+      table: 'CRM_*'
+      key: ContactID
+      fields:
+        FullName: full_name
+        EmailAddress: email
+    # Sync queues and API logs: throwaway, delete them
+    crm_sync_log:
+      table: 'CRMSyncLog'
+      action: delete
+  auto_mask:
+    patterns:
+      # extra column names this CRM uses (added to the default patterns)
+      '/(preferred|known_?as)_?name$/i': first_name
+      '/(spouse|partner|emergency_?contact)(_?name)?$/i': full_name

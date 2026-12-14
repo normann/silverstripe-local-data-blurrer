@@ -1,0 +1,98 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.1'
+          tools: composer:v2
+          coverage: none
+
+      - name: Validate composer.json
+        run: composer validate --strict --no-check-lock
+
+      - name: PHP syntax
+        run: find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
+
+  e2e:
+    # Installs a fresh Silverstripe 5 site with this module, seeds personal data, drafts and files,
+    # blurs it, then checks the database, the assets folder, the front end and the CMS.
+    name: Silverstripe 5 / PHP ${{ matrix.php }} / ${{ matrix.db }}${{ matrix.fluent && ' / Fluent' || '' }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.1'
+            db: mysql:8.0
+          - php: '8.3'
+            db: mariadb:10.11
+          - php: '8.3'
+            db: mariadb:10.11
+            fluent: '^7'
+    services:
+      database:
+        image: ${{ matrix.db }}
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MARIADB_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -proot || mariadb-admin ping -h 127.0.0.1 -uroot -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USER: root
+      DB_PASSWORD: root
+      DB_NAME: ss_ci
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: module
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: gd, intl, mysqli, pdo_mysql, zip
+          ini-values: memory_limit=-1
+          tools: composer:v2
+          coverage: none
+
+      - name: Cache Composer downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer/files
+          key: composer-ss5-php${{ matrix.php }}-${{ github.run_id }}
+          restore-keys: composer-ss5-php${{ matrix.php }}-
+
+      - name: Install site with the module
+        run: module/tests/ci/install.sh site '^5' '${{ matrix.fluent }}'
+
+      - name: End-to-end test
+        run: module/tests/ci/run.sh site
+
+      - name: Keep logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-ss5-php${{ matrix.php }}-${{ strategy.job-index }}
+          path: |
+            site/*.log
+            site/ci-ids.json
+          if-no-files-found: ignore

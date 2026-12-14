@@ -1,0 +1,43 @@
+# Recipe: eCommerce orders and customers (example field names follow SilverShop: VERIFY them for
+# the project, and add the classes your own integration uses).
+---
+Name: app-local-data-blurrer-ecommerce
+After: '#local-data-blurrer'
+---
+Normann\LocalDataBlurrer\Blurrer:
+  rules:
+    orders:
+      class: SilverShop\Model\Order
+      fields:
+        FirstName: first_name
+        Surname: last_name
+        Email: email
+        IPAddress: ip
+        Notes: text
+        Reference: keep                      # order numbers aren't personal; keep them for support work
+    order_addresses:
+      class: SilverShop\Model\Address
+      fields:
+        Company: company
+        FirstName: first_name
+        Surname: last_name
+        Address: street_address
+        AddressLine2: blank
+        Phone: phone
+        PostalCode: postcode
+        # City/State/Country are kept: useful for testing and not identifying on their own
+    payments:
+      class: SilverStripe\Omnipay\Model\Payment
+      fields:
+        TransactionReference: 'hash:16'
+    payment_messages:
+      class: SilverStripe\Omnipay\Model\Message\PaymentMessage
+      action: delete
+    # Orders from an external shop (Shopify, etc.) synced into a raw table
+    external_orders:
+      table: 'ExternalOrder'
+      fields:
+        CustomerName: full_name
+        CustomerEmail: email
+        ShippingAddress: street_address
+        RawPayload: nullify

@@ -1,0 +1,188 @@
+---
+Name: local-data-blurrer
+---
+# Default configuration. Override any of it in a project's app/_config/local-data-blurrer.yml
+# with `After: '#local-data-blurrer'` (see docs/recipes for donations, CRM, eCommerce, DMS, standards).
+Normann\LocalDataBlurrer\Blurrer:
+
+  # ---------------------------------------------------------------- safety
+  # Local copies only. 'live' is always refused, whatever this says.
+  allowed_environment_types: [dev]
+  # Must be set to true in the site's .env before anything is changed (dry runs don't need it).
+  require_env_var: LOCAL_DATA_BLURRER_ALLOWED
+  # Database names that are never touched.
+  refuse_database_patterns:
+    - '/(^|_)(prod|production)($|_)/i'
+
+  # Leave NULL / empty values empty instead of filling them with fake values.
+  preserve_empty: true
+  chunk_size: 1000
+
+  # ---------------------------------------------------------------- identity
+  # Every blurred value is built from these templates. {id} is the record's ORIGINAL ID, so values
+  # stay unique and the same record gets the same value in draft, live and history.
+  # {first_name} / {last_name} refer to the templates above them.
+  #
+  # Each developer sets their own identity in their LOCAL .env (never committed):
+  #   LOCAL_DATA_BLURRER_FIRST_NAME="Normann"           -> first_name: 'Normann{id}'
+  #   LOCAL_DATA_BLURRER_LAST_NAME="Lou"                -> last_name:  'Lou{id}'
+  #   LOCAL_DATA_BLURRER_EMAIL="normann@example.co.nz"  -> email:      'normann+{id}@example.co.nz'
+  #   LOCAL_DATA_BLURRER_FILE_NAME="normannlou"         -> files:      <folder>/normannlou.<ext>
+  #   LOCAL_DATA_BLURRER_PASSWORD="local-only-pass"     -> every member gets this password
+  # so Member 123 becomes "Normann123 Lou123 <normann+123@example.co.nz>".
+  identity:
+    first_name: 'Blurred{id}'
+    last_name: 'User{id}'
+    full_name: '{first_name} {last_name}'
+    email: 'blurred+{id}@example.invalid'
+    phone: '000 000 {id}'
+    street_address: '{id} Blurred Street'
+    postcode: '0000'
+    date_of_birth: '1970-01-01'
+    ip: '127.0.0.1'
+    company: 'Organisation {id}'
+    url: 'https://example.invalid/{id}'
+    text: 'Blurred'
+    # Optional: give EVERY member this password so you can log in as any role locally.
+    # Empty = passwords are removed (log in with SS_DEFAULT_ADMIN_USERNAME / _PASSWORD instead).
+    password: ''
+
+  # ---------------------------------------------------------------- explicit rules
+  # name:
+  #   class: Fully\Qualified\DataObject   (covers its whole table hierarchy + _Live + _Versions)
+  #   table: RawTable or Raw_*            (instead of class; for tables that aren't DataObjects)
+  #   action: anonymise | delete | keep   (default anonymise. Prefer anonymise: nothing breaks)
+  #   where: SQL condition                (optional; refer to columns as "StageTable"."Column")
+  #   fields: { Column: masker }          (maskers: see README)
+  #   key: Column                         (raw tables only: column used for {id}, default ID)
+  #   enabled: false                      (switch a default rule off)
+  # Rules for modules that aren't installed are skipped automatically.
+  rules:
+    members:
+      class: SilverStripe\Security\Member
+      fields:
+        FirstName: first_name
+        Surname: last_name
+        Email: email
+        Password: nullify
+        Salt: nullify
+        AutoLoginHash: nullify
+        AutoLoginExpired: nullify
+        TempIDHash: nullify
+        TempIDExpired: nullify
+        DefaultRegisteredMethodID: zero
+
+    # Security / session / job tables: only throwaway rows that nothing else points to
+    member_password_history:
+      class: SilverStripe\Security\MemberPassword
+      action: delete
+    remember_login_hashes:
+      class: SilverStripe\Security\RememberLoginHash
+      action: delete
+    login_attempts:
+      class: SilverStripe\Security\LoginAttempt
+      action: delete
+    login_sessions:
+      class: SilverStripe\SessionManager\Models\LoginSession
+      action: delete
+    mfa_registered_methods:
+      class: SilverStripe\MFA\Model\RegisteredMethod
+      action: delete
+    queued_jobs:
+      # also stops production jobs (emails, syncs) running on your machine
+      class: Symbiote\QueuedJobs\DataObjects\QueuedJobDescriptor
+      action: delete
+    queued_job_rules:
+      class: Symbiote\QueuedJobs\DataObjects\QueuedJobRule
+      action: delete
+    campaigns:
+      # campaign names/descriptions often describe upcoming, unpublished announcements
+      class: SilverStripe\Versioned\ChangeSet
+      action: delete
+    campaign_items:
+      class: SilverStripe\Versioned\ChangeSetItem
+      action: delete
+
+    # silverstripe/userforms
+    userforms_submitted_values:
+      class: SilverStripe\UserForms\Model\Submission\SubmittedFormField
+      fields:
+        Value: text
+    userforms_email_recipients:
+      class: SilverStripe\UserForms\Model\Recipient\EmailRecipient
+      fields:
+        EmailAddress: email
+        EmailFrom: email
+        EmailReplyTo: email
+
+    # silverstripe/comments
+    comments:
+      class: SilverStripe\Comments\Model\Comment
+      fields:
+        Name: full_name
+        URL: url
+
+  # ---------------------------------------------------------------- automatic safety net
+  # Every column in EVERY table (incl. CRM/DMS/shop tables that aren't DataObjects) whose name
+  # matches a pattern is blurred with that masker, unless an explicit rule covers it or it is
+  # ignored. First matching pattern wins. Only text columns are written.
+  auto_mask:
+    enabled: true
+    patterns:
+      '/(^|_)ip(_?address)?$|ipaddress$|(remote|client)_?ip$/i': ip
+      '/e-?mail(_?address)?$/i': email
+      '/(first|given|fore|middle)_?names?$/i': first_name
+      '/(sur|last|family)_?names?$/i': last_name
+      '/(full|contact|donor|customer|client|billing|shipping|recipient|applicant|payer|submitter|card_?holder|account_?holder|person)_?name$/i': full_name
+      '/(phone|mobile|fax|telephone)(_?(number|no))?$/i': phone
+      '/address(_?line)?_?\d*$|street$|suburb$/i': street_address
+      '/(post|zip)_?code$/i': postcode
+      '/(birth_?date|date_?of_?birth|dob)$/i': date_of_birth
+      '/(password|passwd|salt|secret|token|api_?key|auth_?code|session_?id)$/i': nullify
+      '/(bank_?account(_?number)?|account_?number|card_?number|iban|ird(_?number)?|passport(_?number)?|licen[cs]e_?number|nhi(_?number)?|tax_?number|gst_?number)$/i': text
+      '/(note|notes|comment|comments|enquiry|inquiry|feedback|personal_?message|donor_?message)$/i': text
+    # "Table.Column" or "Table" globs (case-insensitive) the automatic pass must not touch
+    ignore:
+      - 'LocalDataBlurrerLog*'
+
+  # ---------------------------------------------------------------- unpublished changes
+  # Applies to every Versioned DataObject: SiteTree, File, elements, DMS documents, standards...
+  versioned:
+    # revert: draft edits to published records are replaced by the published version
+    pending_changes: revert
+    # blur: never-published records keep their row (nothing breaks) but their text is replaced
+    # delete: remove them instead (may leave dangling references)  |  keep
+    unpublished: blur
+    # current_only: delete old versions, keeping only the current draft/live version  |  keep
+    history: current_only
+    blur_text: 'Unpublished content'
+    # Text columns NOT blurred because they hold codes/structure, not content
+    blur_skip_pattern: '/(Class|ClassName|Type|Locale|Code|Key|Status|State|Mode|Style|Variant|Hash|Filename|Identifier|Theme|Template|Format|Alignment|Colou?r|Icon|Anchor|Target|Size|Layout)$/i'
+    # Fluent localised tables (<Table>_Localised / _Localised_Live / _Localised_Versions)
+    localised_suffixes: ['_Localised']
+    # Per base class, e.g.  'App\Model\StandardVersion': { history: keep }
+    overrides: {}
+    # Base classes to leave completely alone
+    exclude: []
+
+  # ---------------------------------------------------------------- files
+  # placeholder: every real file, published AND protected/draft, is removed. Every File record
+  # keeps its ID (so relations, shortcodes and DMS links keep working) but is renamed to
+  # <same folder>/<placeholder_name>.<ext> and points at a shared placeholder of that type.
+  # The module ships the smallest valid file for every extension Silverstripe allows by default
+  # (placeholders/); unknown extensions get a tiny text file.  keep: don't touch assets.
+  assets:
+    mode: placeholder
+    # overridden by LOCAL_DATA_BLURRER_FILE_NAME in .env
+    placeholder_name: placeholder
+    # optional: your own set of placeholder.<ext> files, relative to the project root
+    placeholder_dir: ''
+    # rewrite /assets/... links inside content too (old file names can be personal)
+    scrub_asset_links: true
+    # generated/system files in the public assets folder that are left alone (globs)
+    keep_paths:
+      - 'web.config'
+      - 'error-*.html'
+      - '_tinymce/*'
+      - '_combinedfiles/*'
+      - '_graphql/*'
