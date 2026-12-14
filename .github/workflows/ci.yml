@@ -17,7 +17,7 @@ jobs:
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.1'
+          php-version: '8.3'
           tools: composer:v2
           coverage: none
 
@@ -28,21 +28,21 @@ jobs:
         run: find src tests -name '*.php' -print0 | xargs -0 -n1 php -l
 
   e2e:
-    # Installs a fresh Silverstripe 5 site with this module, seeds personal data, drafts and files,
+    # Installs a fresh Silverstripe 6 site with this module, seeds personal data, drafts and files,
     # blurs it, then checks the database, the assets folder, the front end and the CMS.
-    name: Silverstripe 5 / PHP ${{ matrix.php }} / ${{ matrix.db }}${{ matrix.fluent && ' / Fluent' || '' }}
+    name: Silverstripe 6 / PHP ${{ matrix.php }} / ${{ matrix.db }}${{ matrix.fluent && ' / Fluent' || '' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
         include:
-          - php: '8.1'
+          - php: '8.3'
             db: mysql:8.0
-          - php: '8.3'
+          - php: '8.4'
             db: mariadb:10.11
-          - php: '8.3'
+          - php: '8.4'
             db: mariadb:10.11
-            fluent: '^7'
+            fluent: '^8'
     services:
       database:
         image: ${{ matrix.db }}
@@ -78,11 +78,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.cache/composer/files
-          key: composer-ss5-php${{ matrix.php }}-${{ github.run_id }}
-          restore-keys: composer-ss5-php${{ matrix.php }}-
+          key: composer-ss6-php${{ matrix.php }}-${{ github.run_id }}
+          restore-keys: composer-ss6-php${{ matrix.php }}-
 
       - name: Install site with the module
-        run: module/tests/ci/install.sh site '^5' '${{ matrix.fluent }}'
+        run: module/tests/ci/install.sh site '^6' '${{ matrix.fluent }}'
 
       - name: End-to-end test
         run: module/tests/ci/run.sh site
@@ -91,7 +91,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: logs-ss5-php${{ matrix.php }}-${{ strategy.job-index }}
+          name: logs-ss6-php${{ matrix.php }}-${{ strategy.job-index }}
           path: |
             site/*.log
             site/ci-ids.json

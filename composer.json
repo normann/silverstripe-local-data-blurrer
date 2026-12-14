@@ -1,6 +1,6 @@
 {
     "name": "normann/silverstripe-local-data-blurrer",
-    "description": "Silverstripe 5: blurs personal information, unpublished changes and files in a LOCAL copy of a site, keeping every record ID, so it is safe to work on.",
+    "description": "Silverstripe 6: blurs personal information, unpublished changes and files in a LOCAL copy of a site, keeping every record ID, so it is safe to work on.",
     "type": "silverstripe-vendormodule",
     "keywords": [
         "silverstripe",
@@ -23,10 +23,10 @@
         "issues": "https://github.com/normann/silverstripe-local-data-blurrer/issues"
     },
     "require": {
-        "php": "^8.1",
-        "silverstripe/framework": "^5.0",
-        "silverstripe/versioned": "^2.0",
-        "silverstripe/assets": "^2.0"
+        "php": "^8.3",
+        "silverstripe/framework": "^6.0",
+        "silverstripe/versioned": "^3.0",
+        "silverstripe/assets": "^3.0"
     },
     "autoload": {
         "psr-4": {

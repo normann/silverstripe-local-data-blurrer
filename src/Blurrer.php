@@ -166,14 +166,14 @@ class Blurrer
         if ($dryRun) {
             $reporter->heading('Dry run complete');
             $reporter->line('Nothing was changed. To apply, set ' . (static::config()->get('require_env_var') ?: 'nothing')
-                . '=true in .env and run again with confirm=1.');
+                . '=true in .env and run again with --confirm.');
             return 0;
         }
 
         $this->writeLog($db, $only, $skip, $reporter);
         $reporter->heading('Done');
         $reporter->line('Now flush caches so image sizes and templates refresh:'
-            . ' vendor/bin/sake dev/build flush=1');
+            . ' vendor/bin/sake db:build --flush');
         foreach ($reporter->warnings() as $warning) {
             $reporter->line('Check: ' . $warning);
         }

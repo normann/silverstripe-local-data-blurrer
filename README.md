@@ -1,8 +1,8 @@
 # Silverstripe Local Data Blurrer
 
-[![CI](https://github.com/normann/silverstripe-local-data-blurrer/actions/workflows/ci.yml/badge.svg?branch=1)](https://github.com/normann/silverstripe-local-data-blurrer/actions/workflows/ci.yml)
+[![CI](https://github.com/normann/silverstripe-local-data-blurrer/actions/workflows/ci.yml/badge.svg?branch=2)](https://github.com/normann/silverstripe-local-data-blurrer/actions/workflows/ci.yml)
 
-A build task for **local copies** of Silverstripe 5 sites. It takes a database and `assets`
+A build task for **local copies** of Silverstripe 6 sites. It takes a database and `assets`
 folder imported from production, UAT or dev and removes everything that can identify a person,
 every unpublished change, and every real file, **without deleting the records the site needs**.
 The front end and the CMS keep working with the same pages, relations and IDs.
@@ -31,7 +31,7 @@ The module's defaults are generic (`Blurred{id}`, `User{id}`, `blurred+{id}@exam
 | `1` | 1.x | 5 | 8.1+ |
 | `2` | 2.x | 6 | 8.3+ |
 
-This is the README for branch `1` (Silverstripe 5). Both branches share the same
+This is the README for branch `2` (Silverstripe 6). Both branches share the same
 features and configuration; only the task's command line differs.
 
 ## Why not an existing module?
@@ -44,8 +44,8 @@ config file.
 
 ## Requirements
 
-- PHP 8.1+
-- Silverstripe 5 (`silverstripe/framework` ^5.0, `silverstripe/versioned` ^2.0, `silverstripe/assets` ^2.0)
+- PHP 8.3+
+- Silverstripe 6 (`silverstripe/framework` ^6.0, `silverstripe/versioned` ^3.0, `silverstripe/assets` ^3.0)
 - MySQL or MariaDB
 - Optional: Fluent (localised tables are handled), userforms, comments, MFA, queued jobs, session
   manager (rules for them switch on automatically when they are installed)
@@ -55,7 +55,7 @@ config file.
 The module is meant for development only, so require it as a dev dependency:
 
 ```bash
-composer require --dev normann/silverstripe-local-data-blurrer:^1
+composer require --dev normann/silverstripe-local-data-blurrer:^2
 ```
 
 Or from a clone on your machine, to try changes to the module:
@@ -66,7 +66,7 @@ Or from a clone on your machine, to try changes to the module:
 ]
 ```
 
-Then flush: `vendor/bin/sake dev/build flush=1`.
+Then flush: `vendor/bin/sake db:build --flush`.
 
 ## Set up your local `.env`
 
@@ -95,16 +95,16 @@ receive mail, so a local test can never email a real person.
 Always start with a dry run. It changes nothing and reports what would happen.
 
 ```bash
-vendor/bin/sake dev/tasks/blur-local-data                                     # dry run
-vendor/bin/sake dev/tasks/blur-local-data confirm=1
-vendor/bin/sake dev/tasks/blur-local-data confirm=1 only=members,assets
-vendor/bin/sake dev/tasks/blur-local-data confirm=1 skip=assets
+vendor/bin/sake tasks:blur-local-data                                     # dry run
+vendor/bin/sake tasks:blur-local-data --confirm
+vendor/bin/sake tasks:blur-local-data --confirm --only=members,assets
+vendor/bin/sake tasks:blur-local-data --confirm --skip=assets
 ```
 
 `only` and `skip` take rule names (e.g. `members`, `donations`) and these step names:
 `rules`, `versioned`, `auto_mask`, `assets`.
 
-Then flush, so resized images and templates are rebuilt: `vendor/bin/sake dev/build flush=1`.
+Then flush, so resized images and templates are rebuilt: `vendor/bin/sake db:build --flush`.
 
 The task can be run more than once. Each run is recorded in the `LocalDataBlurrerLog` table.
 
@@ -112,7 +112,7 @@ The task can be run more than once. Each run is recorded in the `LocalDataBlurre
 
 1. Import the production/UAT database and assets into your local site.
 2. Run the dry run, read the report, add rules for anything project-specific (see recipes below).
-3. Run with `confirm=1`.
+3. Run with `--confirm`.
 4. Delete the original dump and the original assets archive from your machine.
 5. If a blurred copy is needed somewhere else (a teammate, a cloud dev environment, an AI coding
    session), export it from this local site (`sspak save`, `mysqldump`) and share that, never the
@@ -321,7 +321,7 @@ change nothing, blurs the data, then checks every table, the assets folder, the 
 To run it locally against a scratch database:
 
 ```bash
-DB_HOST=127.0.0.1 DB_USER=root DB_PASSWORD=root DB_NAME=blurrer_ci tests/ci/install.sh /tmp/blurrer-ci '^5'
+DB_HOST=127.0.0.1 DB_USER=root DB_PASSWORD=root DB_NAME=blurrer_ci tests/ci/install.sh /tmp/blurrer-ci '^6'
 tests/ci/run.sh /tmp/blurrer-ci
 ```
 
@@ -350,5 +350,5 @@ field names in them are examples: check them against the project.
   acceptable, but check sensitive projects by hand.
 - MySQL/MariaDB only.
 - Dry-run counts for version history are estimates.
-- Tested locally with Silverstripe 5.4, PHP 8.3 and MariaDB 10.11, with and without Fluent 7. CI also
-  runs PHP 8.1 and MySQL 8.0.
+- Tested locally with Silverstripe 6, PHP 8.3 and MariaDB 10.11, with and without Fluent 8. CI also
+  runs PHP 8.4 and MySQL 8.0.
